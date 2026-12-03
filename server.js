@@ -7,7 +7,13 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3456;
-const CONFIG_PATH = path.join(__dirname, "config.json");
+const DEFAULT_CONFIG_PATH = path.join(__dirname, "config.json");
+const DATA_DIR = fs.existsSync("/app/data") ? "/app/data" : __dirname;
+const CONFIG_PATH = path.join(DATA_DIR, "config.json");
+
+if (!fs.existsSync(CONFIG_PATH) && fs.existsSync(DEFAULT_CONFIG_PATH)) {
+  fs.copyFileSync(DEFAULT_CONFIG_PATH, CONFIG_PATH);
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -63,7 +69,7 @@ function sendCompressed(req, res, status, headers, buf) {
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
 
-  if (urlPath === "/api/config" && req.method === "GET") {
+  if ((urlPath === "/api/config" || urlPath === "/config.json") && req.method === "GET") {
     try {
       const raw = fs.readFileSync(CONFIG_PATH);
       sendCompressed(req, res, 200, {
